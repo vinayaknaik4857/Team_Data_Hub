@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    @apply bg-canvas text-ink font-sans;
+  }
+
+  body {
+    background-image:
+      radial-gradient(at 8% 6%, rgba(194, 106, 74, 0.12) 0px, transparent 46%),
+      radial-gradient(at 92% 6%, rgba(77, 124, 107, 0.11) 0px, transparent 44%),
+      radial-gradient(at 52% 52%, rgba(201, 138, 46, 0.05) 0px, transparent 52%),
+      radial-gradient(at 82% 94%, rgba(89, 96, 148, 0.08) 0px, transparent 44%);
+    background-attachment: fixed;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #CFC3B0 transparent;
+  }
+}
+
+/* ============================================================================
+   Warm Motion System (GPU-composited, restrained, accessible)
+   ============================================================================ */
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes auroraDrift {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(18px, -14px) scale(1.06);
+  }
+  66% {
+    transform: translate(-12px, 12px) scale(0.96);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes flowDash {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+@keyframes shimmerWarm {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@layer utilities {
+  .warm-card {
+    @apply rounded-2xl border border-border bg-surface/95 shadow-soft backdrop-blur-sm;
+  }
+  .warm-input {
+    @apply rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/25 focus:border-terracotta transition;
+  }
+  .warm-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta hover:bg-terracotta-deep text-white font-medium text-sm px-4 py-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:opacity-60;
+  }
+  .warm-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface hover:bg-surface-elevated text-ink font-medium text-sm px-4 py-2 transition-all duration-200 hover:-translate-y-0.5;
+  }
+  .warm-table-wrap {
+    @apply warm-card overflow-x-auto;
+  }
+
+  .animate-fade-up {
+    animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-float-slow {
+    animation: floatSlow 6s ease-in-out infinite;
+  }
+  .animate-aurora {
+    animation: auroraDrift 14s ease-in-out infinite;
+  }
+  .animate-pulse-ring {
+    animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  }
+  .animate-flow-line {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(194, 106, 74, 0.55) 0 8px,
+      transparent 8px 14px
+    );
+    animation: flowDash 1.4s linear infinite;
+  }
+  .animate-shimmer-warm {
+    background: linear-gradient(90deg, #f2ece1 25%, #fffcf7 50%, #f2ece1 75%);
+    background-size: 200% 100%;
+    animation: shimmerWarm 1.8s ease-in-out infinite;
+  }
+  .animate-bar-grow {
+    transform-origin: left center;
+    animation: barGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .stagger-1 {
+    animation-delay: 50ms;
+  }
+  .stagger-2 {
+    animation-delay: 110ms;
+  }
+  .stagger-3 {
+    animation-delay: 170ms;
+  }
+  .stagger-4 {
+    animation-delay: 230ms;
+  }
+  .stagger-5 {
+    animation-delay: 290ms;
+  }
+  .stagger-6 {
+    animation-delay: 350ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-float-slow,
+  .animate-aurora,
+  .animate-pulse-ring,
+  .animate-flow-line,
+  .animate-shimmer-warm,
+  .animate-bar-grow {
+    animation: none !important;
+  }
+}
+
+/* Warm theme polish for React Flow controls */
+.react-flow__controls {
+  border: 1px solid #e3dacb !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px -10px rgba(34, 31, 26, 0.14) !important;
+}
+.react-flow__controls-button {
+  background: #fffcf7 !important;
+  border-bottom: 1px solid #e3dacb !important;
+  color: #5c5449 !important;
+}
+.react-flow__controls-button:hover {
+  background: #f2ece1 !important;
+}
