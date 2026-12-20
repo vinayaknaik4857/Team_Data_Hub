@@ -76,8 +76,8 @@ Install these before running locally:
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/Venkat-023/Nexus-Data-Integration-platform.git
-cd Nexus-Data-Integration-platform
+git clone https://github.com/vinayaknaik4857/Team_Data_Hub.git
+cd Team_Data_Hub
 ```
 
 ### 2. Create Your Local `.env`
