@@ -131,7 +131,7 @@ jobs:
       - name: Build and push frontend image
         run: |
           REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          IMAGE="ghcr.io/${REPO}/frontend"
+          IMAGE="ghcr.io/${REPO}/web"
           docker build \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./frontend
