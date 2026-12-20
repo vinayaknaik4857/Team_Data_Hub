@@ -121,14 +121,20 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push backend image
         run: |
-          IMAGE=ghcr.io/${{ github.repository_owner }}/nexus-backend
-          docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./backend
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE="ghcr.io/${REPO}/backend"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./backend
           docker push "$IMAGE:latest"
           docker push "$IMAGE:${{ github.sha }}"
       - name: Build and push frontend image
         run: |
-          IMAGE=ghcr.io/${{ github.repository_owner }}/nexus-frontend
-          docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./frontend
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE="ghcr.io/${REPO}/frontend"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./frontend
           docker push "$IMAGE:latest"
           docker push "$IMAGE:${{ github.sha }}"
 
