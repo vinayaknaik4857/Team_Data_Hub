@@ -43,12 +43,18 @@ class SlackConnector(BaseConnector):
         return {"Authorization": f"Bearer {auth.access_token}"}
 
     def _get(
-        self, client: httpx.Client, method: str, auth: ConnectorAuthContext, params: dict | None = None
+        self,
+        client: httpx.Client,
+        method: str,
+        auth: ConnectorAuthContext,
+        params: dict | None = None,
     ) -> dict[str, Any]:
         resp = client.get(f"{auth.base_url}/{method}", headers=self._headers(auth), params=params)
         if resp.status_code == 429:
             retry_after = int(resp.headers.get("Retry-After", "60") or 60)
-            raise ConnectorRateLimitError("Slack HTTP 429 rate limited.", retry_after_seconds=retry_after)
+            raise ConnectorRateLimitError(
+                "Slack HTTP 429 rate limited.", retry_after_seconds=retry_after
+            )
         if resp.status_code >= 400:
             raise ConnectorError(f"Slack API HTTP {resp.status_code} on {method}")
         body = resp.json()
@@ -66,7 +72,9 @@ class SlackConnector(BaseConnector):
         return ConnectorAuthContext(
             provider=self.provider_name,
             access_token=token,
-            workspace_id=str(credentials.get("team_id") or credentials.get("workspace_id") or "default"),
+            workspace_id=str(
+                credentials.get("team_id") or credentials.get("workspace_id") or "default"
+            ),
             base_url=str(credentials.get("base_url") or "https://slack.com/api").rstrip("/"),
             extra={"allowed_channel_ids": list(credentials.get("allowed_channel_ids") or [])},
         )
@@ -126,14 +134,18 @@ class SlackConnector(BaseConnector):
                     has_more=True,
                 )
 
-            # 2. Message metadata per permitted channel (store issue refs, avoid retaining full sensitive body)
+            # 2. Message metadata per permitted channel (issue refs only; no full sensitive body)
             for ch in channels[:15]:
                 channel_id = str(ch["id"])
                 channel_name = str(ch.get("name") or channel_id)
                 next_cursor = ""
                 latest_ts = oldest_ts
                 while True:
-                    params: dict[str, Any] = {"channel": channel_id, "limit": 100, "oldest": oldest_ts}
+                    params: dict[str, Any] = {
+                        "channel": channel_id,
+                        "limit": 100,
+                        "oldest": oldest_ts,
+                    }
                     if next_cursor:
                         params["cursor"] = next_cursor
                     body = self._get(client, "conversations.history", auth, params=params)
@@ -147,7 +159,7 @@ class SlackConnector(BaseConnector):
                             latest_ts = ts
                         text_content = str(msg.get("text") or "")
                         issue_refs = sorted(set(ISSUE_KEY_RE.findall(text_content)))
-                        # Privacy minimization: store structured metadata & issue key references only
+                        # Privacy minimization: store metadata & issue key references only
                         sanitized_meta = {
                             "channel_id": channel_id,
                             "channel_name": channel_name,
@@ -167,7 +179,9 @@ class SlackConnector(BaseConnector):
                                 source_updated_at=_parse_slack_ts(ts),
                             )
                         )
-                    next_cursor = str((body.get("response_metadata") or {}).get("next_cursor") or "")
+                    next_cursor = str(
+                        (body.get("response_metadata") or {}).get("next_cursor") or ""
+                    )
                     if batch_items:
                         yield RawBatch(
                             items=batch_items,

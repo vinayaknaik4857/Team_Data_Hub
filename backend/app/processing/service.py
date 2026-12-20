@@ -191,7 +191,11 @@ def process_raw_records_for_job(
     stats = {"processed": 0, "projects": 0, "tasks": 0, "activities": 0, "invalid": 0}
     for raw in raw_rows:
         val = conn_impl.validate_response(raw.record_type, raw.payload)
-        entities = conn_impl.normalise(raw.record_type, raw.payload) if val.valid or val.status == "PARTIAL" else []
+        entities = (
+            conn_impl.normalise(raw.record_type, raw.payload)
+            if val.valid or val.status == "PARTIAL"
+            else []
+        )
         if val.status == "INVALID":
             stats["invalid"] += 1
 

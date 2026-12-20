@@ -124,7 +124,9 @@ def get_record_lineage(
     if lineage is None:
         raise ResourceNotFoundError("Lineage record not found for the given ID.")
 
-    raw = db.execute(select(RawRecord).where(RawRecord.id == lineage.raw_record_id)).scalar_one_or_none()
+    raw = db.execute(
+        select(RawRecord).where(RawRecord.id == lineage.raw_record_id)
+    ).scalar_one_or_none()
     proc = db.execute(
         select(ProcessedRecord).where(ProcessedRecord.id == lineage.processed_record_id)
     ).scalar_one_or_none()
@@ -143,7 +145,9 @@ def get_record_lineage(
                 "id": str(raw.id),
                 "version": raw.version,
                 "collected_at": raw.collected_at.isoformat(),
-                "source_updated_at": raw.source_updated_at.isoformat() if raw.source_updated_at else None,
+                "source_updated_at": raw.source_updated_at.isoformat()
+                if raw.source_updated_at
+                else None,
             }
             if raw
             else None

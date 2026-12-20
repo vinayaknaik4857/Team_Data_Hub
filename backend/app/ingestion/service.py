@@ -93,9 +93,7 @@ def store_raw_record_idempotent(
     next_version = (latest.version + 1) if latest is not None else 1
     if latest is not None:
         # Column-level privilege allows flipping is_latest ONLY; payload stays immutable
-        db.execute(
-            update(RawRecord).where(RawRecord.id == latest.id).values(is_latest=False)
-        )
+        db.execute(update(RawRecord).where(RawRecord.id == latest.id).values(is_latest=False))
 
     rec = RawRecord(
         organisation_id=organisation_id,
@@ -145,7 +143,9 @@ def execute_sync_job(
             creds = credentials_override
         elif connection.encrypted_credentials:
             settings = get_settings()
-            cipher = CredentialCipher(settings.credential_encryption_key, settings.credential_key_id)
+            cipher = CredentialCipher(
+                settings.credential_encryption_key, settings.credential_key_id
+            )
             creds = cipher.decrypt_json(connection.encrypted_credentials)
         else:
             raise ConnectorAuthError("Provider connection has no stored credentials.")
@@ -174,7 +174,10 @@ def execute_sync_job(
                                 sync_job_id=job.id,
                                 level="WARN",
                                 stage="VALIDATE",
-                                message=f"Invalid {item.record_type} payload {item.external_record_id}",
+                                message=(
+                                    f"Invalid {item.record_type} payload "
+                                    f"{item.external_record_id}"
+                                ),
                                 metadata={"errors": val.errors},
                             )
                             continue
@@ -199,14 +202,17 @@ def execute_sync_job(
                 job.retry_count = attempt
                 if attempt > MAX_RETRIES:
                     raise
-                backoff = min(rl_exc.retry_after_seconds, 2 ** attempt) + random.uniform(0.1, 0.5)  # noqa: S311
+                backoff = min(rl_exc.retry_after_seconds, 2**attempt) + random.uniform(0.1, 0.5)  # noqa: S311
                 log_job_event(
                     db,
                     organisation_id=job.organisation_id,
                     sync_job_id=job.id,
                     level="WARN",
                     stage="FETCH",
-                    message=f"Rate limited; retrying attempt {attempt}/{MAX_RETRIES} after {backoff:.1f}s.",
+                    message=(
+                        f"Rate limited; retrying attempt {attempt}/{MAX_RETRIES} "
+                        f"after {backoff:.1f}s."
+                    ),
                 )
                 time.sleep(min(backoff, 5.0))
 

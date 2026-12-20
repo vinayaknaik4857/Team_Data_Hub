@@ -85,7 +85,9 @@ def create_organisation(
     db: Session = Depends(get_db),
 ) -> OrganisationOut:
     if not re.match(r"^[a-z0-9-]+$", payload.slug):
-        raise ValidationFailedError("Organisation slug must contain only lowercase letters, digits, and hyphens.")
+        raise ValidationFailedError(
+            "Organisation slug must contain only lowercase letters, digits, and hyphens."
+        )
     existing = db.execute(
         select(Organisation).where(Organisation.slug == payload.slug)
     ).scalar_one_or_none()

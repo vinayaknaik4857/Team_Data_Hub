@@ -11,7 +11,9 @@ from app.main import create_app
 from fastapi.testclient import TestClient
 
 
-def _make_ctx(role: str, team_ids: list[uuid.UUID], *, platform_admin: bool = False) -> SecurityContext:
+def _make_ctx(
+    role: str, team_ids: list[uuid.UUID], *, platform_admin: bool = False
+) -> SecurityContext:
     user = User(
         id=uuid.uuid4(),
         email="user@example.com",

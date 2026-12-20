@@ -73,7 +73,9 @@ class JiraConnector(BaseConnector):
             raise ConnectorAuthError(f"Jira authentication/permission error ({resp.status_code}).")
         if resp.status_code == 429:
             retry_after = int(resp.headers.get("Retry-After", "60") or 60)
-            raise ConnectorRateLimitError("Jira HTTP 429 rate limited.", retry_after_seconds=retry_after)
+            raise ConnectorRateLimitError(
+                "Jira HTTP 429 rate limited.", retry_after_seconds=retry_after
+            )
         if resp.status_code >= 400:
             raise ConnectorError(f"Jira API error {resp.status_code} on {url}")
         return resp
@@ -84,7 +86,8 @@ class JiraConnector(BaseConnector):
         if not token or not cloud_id:
             raise ConnectorAuthError("Jira credentials missing access_token or cloud_id.")
         base_url = str(
-            credentials.get("base_url") or f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3"
+            credentials.get("base_url")
+            or f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3"
         ).rstrip("/")
         return ConnectorAuthContext(
             provider=self.provider_name,
@@ -104,7 +107,10 @@ class JiraConnector(BaseConnector):
                 ok=True,
                 provider=self.provider_name,
                 message="Jira Cloud API reachable",
-                details={"account_id": data.get("accountId"), "display_name": data.get("displayName")},
+                details={
+                    "account_id": data.get("accountId"),
+                    "display_name": data.get("displayName"),
+                },
             )
         except ConnectorError as exc:
             return HealthStatus(ok=False, provider=self.provider_name, message=str(exc))
@@ -124,7 +130,9 @@ class JiraConnector(BaseConnector):
         since_dt = since or _parse_iso((cursor or {}).get("since"))
         try:
             # 1. Projects
-            resp = self._get(client, f"{auth.base_url}/project/search", auth, params={"maxResults": 50})
+            resp = self._get(
+                client, f"{auth.base_url}/project/search", auth, params={"maxResults": 50}
+            )
             projects = resp.json().get("values") or []
             if projects:
                 yield RawBatch(
@@ -157,7 +165,10 @@ class JiraConnector(BaseConnector):
                         "jql": jql,
                         "startAt": start_at,
                         "maxResults": max_results,
-                        "fields": "summary,status,priority,assignee,project,issuetype,created,updated,resolutiondate",
+                        "fields": (
+                            "summary,status,priority,assignee,project,"
+                            "issuetype,created,updated,resolutiondate"
+                        ),
                     },
                 )
                 body = resp.json()
@@ -262,12 +273,15 @@ class JiraConnector(BaseConnector):
                     data={
                         "issue_key": issue_key,
                         "project_key": project_obj.get("key"),
-                        "project_external_id": str(project_obj.get("id")) if project_obj.get("id") else None,
+                        "project_external_id": str(project_obj.get("id"))
+                        if project_obj.get("id")
+                        else None,
                         "title": str(fields.get("summary") or issue_key)[:500],
                         "task_type": task_type,
                         "status": _map_jira_status(status_obj.get("name", ""), cat_key),
                         "priority": _map_jira_priority((fields.get("priority") or {}).get("name")),
-                        "external_assignee": assignee.get("emailAddress") or assignee.get("displayName"),
+                        "external_assignee": assignee.get("emailAddress")
+                        or assignee.get("displayName"),
                         "source_url": source_url,
                         "source_created_at": _parse_iso(fields.get("created")),
                         "source_updated_at": updated,

@@ -46,7 +46,9 @@ def validate_ai_sql(sql: str, *, max_limit: int = 100) -> SqlValidationResult:
             False, f"Forbidden SQL keyword or restricted identifier detected: '{bad.group(1)}'."
         )
 
-    referenced = tuple(sorted({m.group(1).lower() for m in _FROM_JOIN_RE.finditer(without_trailing)}))
+    referenced = tuple(
+        sorted({m.group(1).lower() for m in _FROM_JOIN_RE.finditer(without_trailing)})
+    )
     if not referenced:
         return SqlValidationResult(False, "Query must select from an approved AI view.")
     disallowed = [v for v in referenced if v not in ALLOWED_AI_VIEWS]

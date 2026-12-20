@@ -115,9 +115,9 @@ def build_graph_for_organisation(db: Session, *, organisation_id: uuid.UUID) -> 
 
     Evidence rules:
     - Never fuzzy-match names across providers.
-    - PR -> Jira Task (`IMPLEMENTS`) requires explicit issue key regex match against a real Jira task.
+    - PR -> Jira Task (`IMPLEMENTS`) requires explicit issue key regex match on a real Jira task.
     - Slack Discussion -> Jira Task (`DISCUSSED_IN`) requires explicit issue key match in metadata.
-    - Person -> Task/PR (`ASSIGNED_TO` / `CONTRIBUTED_TO`) requires verified `provider_user_mappings`.
+    - Person -> Task/PR (`ASSIGNED_TO` / `CONTRIBUTED_TO`) requires verified user mappings.
     - Repo -> Project (`BELONGS_TO`) requires admin-configured `project_repo_mappings`.
     """
     entities_count = 0
@@ -125,7 +125,9 @@ def build_graph_for_organisation(db: Session, *, organisation_id: uuid.UUID) -> 
 
     # 1. Projects & Repos
     projects = list(
-        db.execute(select(Project).where(Project.organisation_id == organisation_id)).scalars().all()
+        db.execute(select(Project).where(Project.organisation_id == organisation_id))
+        .scalars()
+        .all()
     )
     project_entities: dict[uuid.UUID, GraphEntity] = {}
     for proj in projects:
@@ -218,7 +220,11 @@ def build_graph_for_organisation(db: Session, *, organisation_id: uuid.UUID) -> 
             source_url=task.source_url,
             internal_table="tasks",
             internal_record_id=task.id,
-            metadata={"status": task.status, "priority": task.priority, "issue_key": task.issue_key},
+            metadata={
+                "status": task.status,
+                "priority": task.priority,
+                "issue_key": task.issue_key,
+            },
         )
         entities_count += 1
         if task.issue_key:

@@ -30,17 +30,21 @@ def get_analytics_overview(
     proj_stmt = select(func.count(Project.id)).where(Project.organisation_id == org_id)
     task_stmt = select(
         func.count(Task.id).label("total_tasks"),
-        func.sum(
-            case((Task.status.in_(["OPEN", "IN_PROGRESS", "IN_REVIEW"]), 1), else_=0)
-        ).label("unresolved_tasks"),
+        func.sum(case((Task.status.in_(["OPEN", "IN_PROGRESS", "IN_REVIEW"]), 1), else_=0)).label(
+            "unresolved_tasks"
+        ),
         func.sum(case((Task.task_type == "PR", 1), else_=0)).label("total_prs"),
     ).where(Task.organisation_id == org_id)
     act_stmt = select(func.count(Activity.id)).where(Activity.organisation_id == org_id)
 
     if team_filter is not None and team_filter:
-        proj_stmt = proj_stmt.where((Project.team_id.in_(team_filter)) | (Project.team_id.is_(None)))
+        proj_stmt = proj_stmt.where(
+            (Project.team_id.in_(team_filter)) | (Project.team_id.is_(None))
+        )
         task_stmt = task_stmt.where((Task.team_id.in_(team_filter)) | (Task.team_id.is_(None)))
-        act_stmt = act_stmt.where((Activity.team_id.in_(team_filter)) | (Activity.team_id.is_(None)))
+        act_stmt = act_stmt.where(
+            (Activity.team_id.in_(team_filter)) | (Activity.team_id.is_(None))
+        )
 
     project_count = int(db.execute(proj_stmt).scalar_one() or 0)
     task_agg = db.execute(task_stmt).mappings().one()
@@ -54,9 +58,7 @@ def get_analytics_overview(
         or 0
     )
     conns = list(
-        db.execute(
-            select(ProviderConnection).where(ProviderConnection.organisation_id == org_id)
-        )
+        db.execute(select(ProviderConnection).where(ProviderConnection.organisation_id == org_id))
         .scalars()
         .all()
     )

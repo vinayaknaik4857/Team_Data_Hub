@@ -56,17 +56,25 @@ class GitHubConnector(BaseConnector):
             "X-GitHub-Api-Version": "2022-11-28",
         }
 
-    def _get(self, client: httpx.Client, url: str, auth: ConnectorAuthContext, params: dict | None = None) -> httpx.Response:
+    def _get(
+        self, client: httpx.Client, url: str, auth: ConnectorAuthContext, params: dict | None = None
+    ) -> httpx.Response:
         resp = client.get(url, headers=self._headers(auth), params=params)
         if resp.status_code in {401, 403}:
             if resp.headers.get("X-RateLimit-Remaining") == "0":
                 reset_ts = int(resp.headers.get("X-RateLimit-Reset", "0") or 0)
                 wait = max(5, reset_ts - int(datetime.now(UTC).timestamp()))
-                raise ConnectorRateLimitError("GitHub rate limit exhausted.", retry_after_seconds=wait)
-            raise ConnectorAuthError(f"GitHub authentication/permission error ({resp.status_code}).")
+                raise ConnectorRateLimitError(
+                    "GitHub rate limit exhausted.", retry_after_seconds=wait
+                )
+            raise ConnectorAuthError(
+                f"GitHub authentication/permission error ({resp.status_code})."
+            )
         if resp.status_code == 429:
             retry_after = int(resp.headers.get("Retry-After", "60") or 60)
-            raise ConnectorRateLimitError("GitHub HTTP 429 rate limited.", retry_after_seconds=retry_after)
+            raise ConnectorRateLimitError(
+                "GitHub HTTP 429 rate limited.", retry_after_seconds=retry_after
+            )
         if resp.status_code >= 400:
             raise ConnectorError(f"GitHub API error {resp.status_code} on {url}")
         return resp
@@ -78,7 +86,9 @@ class GitHubConnector(BaseConnector):
         return ConnectorAuthContext(
             provider=self.provider_name,
             access_token=token,
-            workspace_id=str(credentials.get("org") or credentials.get("workspace_id") or "default"),
+            workspace_id=str(
+                credentials.get("org") or credentials.get("workspace_id") or "default"
+            ),
             base_url=str(credentials.get("base_url") or "https://api.github.com").rstrip("/"),
             extra={"repos": credentials.get("repos") or []},
         )
@@ -113,7 +123,7 @@ class GitHubConnector(BaseConnector):
     ) -> Iterator[RawBatch]:
         owns = self._http_client is None
         client = self._http_client or httpx.Client(timeout=20.0)
-        since_iso = (since or _parse_iso((cursor or {}).get("since")))
+        since_iso = since or _parse_iso((cursor or {}).get("since"))
         since_param = since_iso.isoformat().replace("+00:00", "Z") if since_iso else None
         try:
             # 1. Fetch repositories
@@ -143,7 +153,9 @@ class GitHubConnector(BaseConnector):
                         )
                     )
                 if batch_items:
-                    yield RawBatch(items=batch_items, next_cursor={"since": since_param}, has_more=True)
+                    yield RawBatch(
+                        items=batch_items, next_cursor={"since": since_param}, has_more=True
+                    )
                 url = _extract_next_link(resp.headers.get("Link"))
                 params = None
 
@@ -178,7 +190,9 @@ class GitHubConnector(BaseConnector):
                             )
                         )
                     if items:
-                        yield RawBatch(items=items, next_cursor={"since": since_param}, has_more=not stop_early)
+                        yield RawBatch(
+                            items=items, next_cursor={"since": since_param}, has_more=not stop_early
+                        )
                     pr_url = None if stop_early else _extract_next_link(resp.headers.get("Link"))
                     pr_params = None
 
@@ -186,7 +200,9 @@ class GitHubConnector(BaseConnector):
                 iss_params: dict[str, Any] = {"state": "all", "per_page": 50}
                 if since_param:
                     iss_params["since"] = since_param
-                resp = self._get(client, f"{auth.base_url}/repos/{full_name}/issues", auth, params=iss_params)
+                resp = self._get(
+                    client, f"{auth.base_url}/repos/{full_name}/issues", auth, params=iss_params
+                )
                 issue_items: list[RawBatchItem] = []
                 for issue in resp.json():
                     if "pull_request" in issue:
@@ -202,13 +218,17 @@ class GitHubConnector(BaseConnector):
                         )
                     )
                 if issue_items:
-                    yield RawBatch(items=issue_items, next_cursor={"since": since_param}, has_more=False)
+                    yield RawBatch(
+                        items=issue_items, next_cursor={"since": since_param}, has_more=False
+                    )
 
                 # Recent Commits
                 cm_params: dict[str, Any] = {"per_page": 30}
                 if since_param:
                     cm_params["since"] = since_param
-                resp = self._get(client, f"{auth.base_url}/repos/{full_name}/commits", auth, params=cm_params)
+                resp = self._get(
+                    client, f"{auth.base_url}/repos/{full_name}/commits", auth, params=cm_params
+                )
                 commit_items: list[RawBatchItem] = []
                 for commit in resp.json():
                     commit_copy = dict(commit)
@@ -223,7 +243,9 @@ class GitHubConnector(BaseConnector):
                         )
                     )
                 if commit_items:
-                    yield RawBatch(items=commit_items, next_cursor={"since": since_param}, has_more=False)
+                    yield RawBatch(
+                        items=commit_items, next_cursor={"since": since_param}, has_more=False
+                    )
         finally:
             if owns:
                 client.close()
@@ -291,7 +313,9 @@ class GitHubConnector(BaseConnector):
                         "source_url": payload.get("html_url"),
                         "source_created_at": _parse_iso(payload.get("created_at")),
                         "source_updated_at": updated_at,
-                        "resolved_at": _parse_iso(payload.get("merged_at") or payload.get("closed_at")),
+                        "resolved_at": _parse_iso(
+                            payload.get("merged_at") or payload.get("closed_at")
+                        ),
                         "repo_full_name": repo,
                         "referenced_issue_keys": referenced_keys,
                     },
@@ -304,10 +328,14 @@ class GitHubConnector(BaseConnector):
                         "activity_type": "PR_MERGED" if merged else "PR_OPENED",
                         "external_actor": author,
                         "title": f"PR #{number}: {title}"[:500],
-                        "summary": f"Referenced keys: {', '.join(referenced_keys)}" if referenced_keys else None,
+                        "summary": f"Referenced keys: {', '.join(referenced_keys)}"
+                        if referenced_keys
+                        else None,
                         "external_ref": ext_id,
                         "source_url": payload.get("html_url"),
-                        "occurred_at": _parse_iso(payload.get("merged_at") or payload.get("created_at"))
+                        "occurred_at": _parse_iso(
+                            payload.get("merged_at") or payload.get("created_at")
+                        )
                         or datetime.now(UTC),
                         "repo_full_name": repo,
                     },
